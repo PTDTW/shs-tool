@@ -1,0 +1,526 @@
+---
+import Layout from "../../layouts/Layout.astro";
+
+export async function getStaticPaths() {
+  const typeList = {
+    "1": "文學類",
+    "3": "生物類",
+    "4": "地球科學類",
+    "5": "數學類",
+    "6": "物理類",
+    "7": "化學類",
+    "8": "工程技術類",
+    "9": "英文寫作類",
+    "10": "史地類",
+    "11": "商業類",
+    "12": "體育類",
+    "13": "資訊類",
+    "14": "觀光餐旅類",
+    "15": "家事類",
+    "16": "農業類",
+    "17": "海事水產類",
+    "18": "藝術類",
+    "19": "法政類",
+    "21": "教育類",
+    "22": "健康與護理類",
+    "29": "國防類",
+  };
+
+  return Object.keys(typeList).map((cateid) => ({
+    params: { cateid },
+  }));
+}
+
+const { cateid } = Astro.params;
+
+const contestList = [
+  "1150313",
+  "1141015",
+  "1140315",
+  "1131015",
+  "1130315",
+  "1121015",
+  "1120315",
+  "1111015",
+  "1110315",
+  "1101015",
+  "1100315",
+  "1091015",
+  "1090325",
+  "1081031",
+  "1080331",
+];
+
+const typeList: Record<string, string> = {
+  "1": "文學類",
+  "3": "生物類",
+  "4": "地球科學類",
+  "5": "數學類",
+  "6": "物理類",
+  "7": "化學類",
+  "8": "工程技術類",
+  "9": "英文寫作類",
+  "10": "史地類",
+  "11": "商業類",
+  "12": "體育類",
+  "13": "資訊類",
+  "14": "觀光餐旅類",
+  "15": "家事類",
+  "16": "農業類",
+  "17": "海事水產類",
+  "18": "藝術類",
+  "19": "法政類",
+  "21": "教育類",
+  "22": "健康與護理類",
+  "29": "國防類",
+};
+
+const type = String(cateid);
+const typeName = typeList[type] ?? "未知";
+
+const essaysByContest = await Promise.all(
+  contestList.map(async (contestNo) => {
+    const baseUrl = new URL(
+      "https://www.shs.edu.tw/Customer/Winning/GetEssayAll",
+    );
+
+    const params = {
+      "columns[0][name]": "Id",
+      "order[0][column]": "0",
+      "order[0][dir]": "asc",
+      start: "0",
+      length: "1",
+      "search[value]": "",
+      "search[regex]": "false",
+      contestNo,
+      cateId: type,
+    };
+
+    baseUrl.search = new URLSearchParams(params).toString();
+
+    const firstResponse = await fetch(baseUrl);
+    const firstData = await firstResponse.json();
+
+    const total = firstData.recordsTotal > 200 ? firstData.recordsTotal : 200;
+
+    const apiUrl = new URL(
+      "https://www.shs.edu.tw/Customer/Winning/GetEssayAll",
+    );
+
+    apiUrl.search = new URLSearchParams({
+      ...params,
+      length: String(total),
+    }).toString();
+
+    const response = await fetch(apiUrl);
+    const data = await response.json();
+
+    return {
+      contestNo,
+      total: firstData.recordsTotal,
+      essays: data.data ?? [],
+    };
+  }),
+);
+
+const totalCount = essaysByContest.reduce(
+  (sum, item) => sum + (item.essays?.length ?? 0),
+  0,
+);
+---
+
+<Layout title={`小論文作品列表 — ${typeName}`}>
+  <div class="page-shell">
+    <div class="page-loading" id="page-loading" aria-hidden="true">
+      <div class="loading-card">
+        <div class="loading-pill"></div>
+        <div class="loading-row"></div>
+        <div class="loading-row short"></div>
+      </div>
+    </div>
+
+    <a href="/" class="back-link">← 返回類別選單</a>
+
+    <section class="overview-card">
+      <p class="eyebrow">{typeName}</p>
+      <h1>小論文作品列表 — {typeName}</h1>
+      <p>目前已整理 {totalCount} 篇作品，支援關鍵字搜尋與分年度瀏覽。</p>
+    </section>
+
+    <section class="control-card">
+      <div class="search-box">
+        <label for="keyword-search">關鍵字搜尋</label>
+        <input
+          id="keyword-search"
+          type="text"
+          placeholder="輸入關鍵字，支援空白或逗號分隔"
+        />
+
+        <label class="show-all-toggle">
+          <input id="show-all-toggle" type="checkbox" />
+          顯示全部（仍保留關鍵字標記）
+        </label>
+      </div>
+
+      <div class="tabs" role="tablist">
+        {
+          essaysByContest.map(({ contestNo }) => (
+            <button class="tab-button" data-tab={`tab-${contestNo}`}>
+              {contestNo}
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <div class="tab-content">
+      {
+        essaysByContest.map(({ contestNo, essays }) => (
+          <section id={`tab-${contestNo}`} class="tab-panel">
+            <div class="panel-header">
+              <h2>{contestNo}</h2>
+              <span>{essays.length} 篇</span>
+            </div>
+
+            <ul>
+              {essays.length === 0 ? (
+                <li class="empty-state">這個年度目前沒有可顯示的作品。</li>
+              ) : (
+                essays.map((item: any) => {
+                  const title = item.HistoryEssayTitleName ?? "";
+
+                  return (
+                    <li class="essay-item" data-title={title}>
+                      <span>{item.HistoryEssayTitleName}</span>
+                      <a
+                        target="_blank"
+                        href={`https://www.shs.edu.tw/Customer/Winning/ShowWorkEssay?id=${item.Id}&key=${item.HistoryEssaySchoolNo}`}
+                      >
+                        查看 PDF
+                      </a>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".tab-button");
+  const panels = document.querySelectorAll<HTMLElement>(".tab-panel");
+  const searchInput =
+    document.querySelector<HTMLInputElement>("#keyword-search");
+  const showAllToggle =
+    document.querySelector<HTMLInputElement>("#show-all-toggle");
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>(".essay-item"),
+  );
+  const loading = document.getElementById("page-loading");
+
+  function showTab(id: string) {
+    panels.forEach((panel) => {
+      panel.style.display = panel.id === id ? "block" : "none";
+    });
+
+    buttons.forEach((button) => {
+      button.classList.toggle("active", button.dataset.tab === id);
+    });
+  }
+
+  function updateKeywordFilter() {
+    const rawValue = searchInput?.value.trim() ?? "";
+    const keywords = rawValue
+      .split(/[，,\s]+/)
+      .map((keyword) => keyword.trim())
+      .filter(Boolean);
+    const shouldShowAll = showAllToggle?.checked ?? false;
+
+    items.forEach((item) => {
+      const title = (item.dataset.title ?? "").toLowerCase();
+      const matches = keywords.some((keyword) =>
+        title.includes(keyword.toLowerCase()),
+      );
+
+      const shouldHighlight = keywords.length > 0 && matches;
+      const shouldHide = !shouldShowAll && keywords.length > 0 && !matches;
+
+      item.classList.toggle("highlight", shouldHighlight);
+      item.classList.toggle("is-hidden", shouldHide);
+
+      if (keywords.length === 0) {
+        item.classList.remove("highlight", "is-hidden");
+      }
+    });
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.tab;
+
+      if (id) {
+        showTab(id);
+      }
+    });
+  });
+
+  searchInput?.addEventListener("input", updateKeywordFilter);
+  showAllToggle?.addEventListener("change", updateKeywordFilter);
+
+  const first = document.querySelector<HTMLElement>(".tab-panel");
+
+  if (first) {
+    showTab(first.id);
+  }
+
+  updateKeywordFilter();
+
+  window.addEventListener("load", () => {
+    window.setTimeout(() => {
+      loading?.classList.add("is-hidden");
+    }, 220);
+  });
+</script>
+
+<style>
+  .page-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .page-loading {
+    position: fixed;
+    inset: 0;
+    background: rgba(243, 243, 243, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+
+  .page-loading.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease;
+  }
+
+  .loading-card {
+    width: min(92vw, 360px);
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .loading-pill,
+  .loading-row {
+    background: #e8e8e8;
+  }
+
+  .loading-pill {
+    width: 86px;
+    height: 14px;
+  }
+
+  .loading-row {
+    height: 14px;
+    width: 100%;
+  }
+
+  .loading-row.short {
+    width: 68%;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 8px 12px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    transition: transform 140ms ease;
+  }
+
+  .back-link:hover {
+    transform: translateX(-2px);
+  }
+
+  .overview-card,
+  .control-card,
+  .tab-panel {
+    padding: 16px;
+  }
+
+  .overview-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .overview-card h1 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2vw, 1.9rem);
+  }
+
+  .overview-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .control-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .search-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: min(100%, 420px);
+  }
+
+  .search-box label {
+    font-weight: 700;
+  }
+
+  .search-box input[type="text"] {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    outline: none;
+    background: white;
+  }
+
+  .search-box input[type="text"]:focus {
+    border-color: var(--primary);
+    box-shadow: none;
+  }
+
+  .show-all-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-button {
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: white;
+    transition: all 140ms ease;
+    font-weight: 600;
+  }
+
+  .tab-button:hover {
+    transform: translateY(-1px);
+  }
+
+  .tab-button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .panel-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .panel-header span {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .tab-panel ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .essay-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    transition: transform 120ms ease;
+  }
+
+  .essay-item:hover {
+    transform: translateY(-1px);
+  }
+
+  .essay-item span {
+    flex: 1;
+    line-height: 1.6;
+  }
+
+  .essay-item a {
+    color: var(--primary);ßß
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .highlight {
+    color: #d02828;
+    font-weight: 700;
+    background: #f0f0f0;
+  }
+
+  .essay-item.is-hidden {
+    display: none;
+  }
+
+  .empty-state {
+    padding: 20px;
+    color: var(--muted);
+    text-align: center;
+    background: #f5f5f5;
+  }
+
+  @media (max-width: 720px) {
+    .control-card {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .essay-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

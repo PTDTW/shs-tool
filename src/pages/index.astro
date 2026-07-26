@@ -1,0 +1,129 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const typeList: Record<string, string> = {
+  "1": "文學類",
+  "3": "生物類",
+  "4": "地球科學類",
+  "5": "數學類",
+  "6": "物理類",
+  "7": "化學類",
+  "8": "工程技術類",
+  "9": "英文寫作類",
+  "10": "史地類",
+  "11": "商業類",
+  "12": "體育類",
+  "13": "資訊類",
+  "14": "觀光餐旅類",
+  "15": "家事類",
+  "16": "農業類",
+  "17": "海事水產類",
+  "18": "藝術類",
+  "19": "法政類",
+  "21": "教育類",
+  "22": "健康與護理類",
+  "29": "國防類",
+};
+---
+
+<Layout title="小論文作品列表 — 選擇類別">
+  <div class="page-shell">
+    <section class="hero-card">
+      <p class="eyebrow">小論文作品查詢</p>
+      <h1>探索不同類別的優秀作品</h1>
+      <p>
+        選擇你想看的類別，立即查看歷屆作品與關鍵字搜尋體驗，讓閱讀更有方向。
+      </p>
+    </section>
+
+    <section class="category-grid" aria-label="類別選單">
+      {Object.entries(typeList).map(([id, name]) => (
+        <a class="category-card" href={`/view/${id}`}>
+          <div>
+          <h2>{name}</h2>
+          <p>查看該類別作品</p>
+          </div>
+          <span class="card-arrow">→</span>
+        </a>
+      ))}
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .hero-card {
+    border-radius: 10px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+
+  .hero-card h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 2.1vw, 2.3rem);
+  }
+
+  .hero-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 720px;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .category-card {
+    display: flex;
+    /* flex-direction: column; */
+    gap: 10px;
+    padding: 16px;
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+
+  .category-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary);
+  }
+
+  .card-badge {
+    display: inline-flex;
+    width: fit-content;
+    padding: 3px 8px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .category-card h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .category-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .card-arrow {
+    margin-top: auto;
+    font-size: 1.1rem;
+    color: var(--primary);
+    font-weight: 700;
+  }
+</style>
