@@ -191,7 +191,7 @@ const totalCount = essaysByContest.reduce(
 
                   return (
                     <li class="essay-item" data-title={title}>
-                      <span>{item.HistoryEssayTitleName}</span>
+                      <span>「{(item.HistoryEssayRanking == 1 ? "特優" : (item.HistoryEssayRanking == 2 ? "優等" : "甲等"))}」{item.HistoryEssayTitleName}</span>
                       <a
                         target="_blank"
                         href={`https://www.shs.edu.tw/Customer/Winning/ShowWorkEssay?id=${item.Id}&key=${item.HistoryEssaySchoolNo}`}
