@@ -148,13 +148,24 @@ const totalCount = essaysByContest.reduce(
     </section>
 
     <section class="control-card">
-      <div class="search-box">
-        <label for="keyword-search">關鍵字搜尋</label>
-        <input
-          id="keyword-search"
-          type="text"
-          placeholder="輸入關鍵字，支援空白或逗號分隔"
-        />
+      <div class="search-box-group">
+        <div class="search-box">
+          <label for="keyword-search">關鍵字搜尋</label>
+          <input
+            id="keyword-search"
+            type="text"
+            placeholder="輸入標題關鍵字，支援空白或逗號分隔"
+          />
+        </div>
+
+        <div class="search-box">
+          <label for="teacher-search">教師姓名搜尋</label>
+          <input
+            id="teacher-search"
+            type="text"
+            placeholder="輸入教師姓名，支援空白或逗號分隔"
+          />
+        </div>
 
         <label class="show-all-toggle">
           <input id="show-all-toggle" type="checkbox" />
@@ -188,10 +199,23 @@ const totalCount = essaysByContest.reduce(
               ) : (
                 essays.map((item: any) => {
                   const title = item.HistoryEssayTitleName ?? "";
+                  const teacherName1 = item.HistoryEssayTeacherName1 ?? "";
+                  const teacherName2 = item.HistoryEssayTeacherName2 ?? "";
+                  const teacherNames = [teacherName1, teacherName2]
+                    .filter(Boolean)
+                    .join(" ");
+                  const searchText = [title, teacherNames]
+                    .filter(Boolean)
+                    .join(" ");
 
                   return (
-                    <li class="essay-item" data-title={title}>
-                      <span>「{(item.HistoryEssayRanking == 1 ? "特優" : (item.HistoryEssayRanking == 2 ? "優等" : "甲等"))}」{item.HistoryEssayTitleName}</span>
+                    <li class="essay-item" data-title={title} data-teacher={teacherNames} data-search={searchText}>
+                      <div class="essay-main">
+                        <span>「{(item.HistoryEssayRanking == 1 ? "特優" : (item.HistoryEssayRanking == 2 ? "優等" : "甲等"))}」{title}</span>
+                        {(teacherName1 || teacherName2) && (
+                          <span class="essay-teacher">指導老師：{[teacherName1, teacherName2].filter(Boolean).join(" / ")}</span>
+                        )}
+                      </div>
                       <a
                         target="_blank"
                         href={`https://www.shs.edu.tw/Customer/Winning/ShowWorkEssay?id=${item.Id}&key=${item.HistoryEssaySchoolNo}`}
@@ -215,6 +239,8 @@ const totalCount = essaysByContest.reduce(
   const panels = document.querySelectorAll<HTMLElement>(".tab-panel");
   const searchInput =
     document.querySelector<HTMLInputElement>("#keyword-search");
+  const teacherSearchInput =
+    document.querySelector<HTMLInputElement>("#teacher-search");
   const showAllToggle =
     document.querySelector<HTMLInputElement>("#show-all-toggle");
   const items = Array.from(
@@ -233,26 +259,41 @@ const totalCount = essaysByContest.reduce(
   }
 
   function updateKeywordFilter() {
-    const rawValue = searchInput?.value.trim() ?? "";
-    const keywords = rawValue
+    const rawTitleValue = searchInput?.value.trim() ?? "";
+    const rawTeacherValue = teacherSearchInput?.value.trim() ?? "";
+    const titleKeywords = rawTitleValue
+      .split(/[，,\s]+/)
+      .map((keyword) => keyword.trim())
+      .filter(Boolean);
+    const teacherKeywords = rawTeacherValue
       .split(/[，,\s]+/)
       .map((keyword) => keyword.trim())
       .filter(Boolean);
     const shouldShowAll = showAllToggle?.checked ?? false;
 
     items.forEach((item) => {
-      const title = (item.dataset.title ?? "").toLowerCase();
-      const matches = keywords.some((keyword) =>
-        title.includes(keyword.toLowerCase()),
-      );
+      const titleText = (item.dataset.title ?? "").toLowerCase();
+      const teacherText = (item.dataset.teacher ?? "").toLowerCase();
+      const titleMatches =
+        titleKeywords.length === 0 ||
+        titleKeywords.some((keyword) => titleText.includes(keyword.toLowerCase()));
+      const teacherMatches =
+        teacherKeywords.length === 0 ||
+        teacherKeywords.some((keyword) => teacherText.includes(keyword.toLowerCase()));
+      const matches = titleMatches && teacherMatches;
 
-      const shouldHighlight = keywords.length > 0 && matches;
-      const shouldHide = !shouldShowAll && keywords.length > 0 && !matches;
+      const shouldHighlight =
+        (titleKeywords.length > 0 && titleMatches) ||
+        (teacherKeywords.length > 0 && teacherMatches);
+      const shouldHide =
+        !shouldShowAll &&
+        (titleKeywords.length > 0 || teacherKeywords.length > 0) &&
+        !matches;
 
       item.classList.toggle("highlight", shouldHighlight);
       item.classList.toggle("is-hidden", shouldHide);
 
-      if (keywords.length === 0) {
+      if (titleKeywords.length === 0 && teacherKeywords.length === 0) {
         item.classList.remove("highlight", "is-hidden");
       }
     });
@@ -269,6 +310,7 @@ const totalCount = essaysByContest.reduce(
   });
 
   searchInput?.addEventListener("input", updateKeywordFilter);
+  teacherSearchInput?.addEventListener("input", updateKeywordFilter);
   showAllToggle?.addEventListener("change", updateKeywordFilter);
 
   const first = document.querySelector<HTMLElement>(".tab-panel");
@@ -384,11 +426,19 @@ const totalCount = essaysByContest.reduce(
     justify-content: space-between;
   }
 
+  .search-box-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    min-width: min(100%, 720px);
+  }
+
   .search-box {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-width: min(100%, 420px);
+    min-width: min(100%, 280px);
   }
 
   .search-box label {
@@ -484,13 +534,25 @@ const totalCount = essaysByContest.reduce(
     transform: translateY(-1px);
   }
 
-  .essay-item span {
+  .essay-main {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     line-height: 1.6;
   }
 
+  .essay-main > span:first-child {
+    color: inherit;
+  }
+
+  .essay-teacher {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
   .essay-item a {
-    color: var(--primary);ßß
+    color: var(--primary);
     font-weight: 700;
     white-space: nowrap;
   }
